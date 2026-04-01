@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX is Overrated</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #aeddf2;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ─── PAGE WRAPPERS ─────────────────────────────────────────── */
+    .page {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #aeddf2;
+      transition: opacity 0.4s ease;
+    }
+
+    .page.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ─── PAGE 1 ────────────────────────────────────────────────── */
+    #page1 h1 {
+      font-size: 2rem;
+      color: #1a3a4a;
+      text-align: center;
+      margin-bottom: 3rem;
+      max-width: 600px;
+      line-height: 1.4;
+    }
+
+    #accept-btn {
+      position: fixed; /* fixed so we can freely reposition */
+      padding: 0.9rem 2.4rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      background: #1a3a4a;
+      color: #aeddf2;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+      user-select: none;
+      z-index: 10;
+    }
+
+    #accept-btn:hover {
+      background: #255066;
+    }
+
+    #fine-text {
+      position: fixed;
+      bottom: calc(50% - 80px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1rem;
+      color: #1a3a4a;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #fine-text.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ─── PAGE 2 ────────────────────────────────────────────────── */
+    #page2 h1 {
+      font-size: 1.8rem;
+      color: #1a3a4a;
+      margin-bottom: 2.5rem;
+      text-align: center;
+    }
+
+    .volume-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.4rem;
+    }
+
+    .volume-label {
+      font-size: 1rem;
+      color: #1a3a4a;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* vertical slider track */
+    .slider-track {
+      position: relative;
+      width: 60px;
+      height: 260px;
+      background: #7abdd6;
+      border-radius: 30px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    .slider-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(to top, #1a3a4a, #255066);
+      border-radius: 30px;
+      transition: height 0.05s linear;
+    }
+
+    .slider-thumb {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52px;
+      height: 52px;
+      background: #1a3a4a;
+      border-radius: 50%;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+      transition: bottom 0.05s linear;
+      cursor: grab;
+    }
+
+    .volume-pct {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #1a3a4a;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .spacebar-hint {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: #2a5a70;
+      text-align: center;
+    }
+
+    .spacebar-hint kbd {
+      background: #1a3a4a;
+      color: #aeddf2;
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+
+    .audio-note {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: #2a5a70;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════ PAGE 1 ═══════════════ -->
+  <div id="page1" class="page">
+    <h1>Click accept terms and conditions to proceed</h1>
+  </div>
+
+  <button id="accept-btn">Accept</button>
+  <p id="fine-text">ok fine, i'll let u through &nbsp;<a href="#" id="continue-link" style="color:#1a3a4a;font-weight:700;">→ continue</a></p>
+
+  <!-- ═══════════════ PAGE 2 ═══════════════ -->
+  <div id="page2" class="page hidden">
+    <h1>Volume Control</h1>
+    <div class="volume-wrapper">
+      <div class="volume-label">Volume</div>
+      <div class="slider-track" id="sliderTrack">
+        <div class="slider-fill" id="sliderFill"></div>
+        <div class="slider-thumb" id="sliderThumb"></div>
+      </div>
+      <div class="volume-pct" id="volumePct">0%</div>
+    </div>
+    <p class="spacebar-hint">Tap <kbd>Space</kbd> to raise the volume</p>
+    <p class="audio-note">
+      <!-- Replace "your-audio-file.mp3" with your actual audio filename -->
+      Drop your audio file in the same folder and set the src below
+    </p>
+
+    <!--
+      ┌─────────────────────────────────────────────────────────┐
+      │  AUDIO: replace src with your audio file path           │
+      │  e.g. src="song.mp3"  or  src="audio/track.ogg"        │
+      └─────────────────────────────────────────────────────────┘
+    -->
+    <audio id="bgAudio" loop>
+      <source src="dancin.mp3" type="audio/mpeg" />
+      Your browser does not support the audio element.
+    </audio>
+  </div>
+
+  <script>
+    /* ══════════════════════════════════════════════
+       PAGE 1 — Fleeing button logic
+    ══════════════════════════════════════════════ */
+    const btn        = document.getElementById('accept-btn');
+    const fineText   = document.getElementById('fine-text');
+    const continueLink = document.getElementById('continue-link');
+    const page1      = document.getElementById('page1');
+    const page2      = document.getElementById('page2');
+
+    const FLEE_MARGIN = 40;   // px from viewport edges
+    const FLEE_DIST   = 280;  // how far the button jumps away
+    const MAX_AVOIDS  = 9;
+
+    let avoidCount = 0;
+    let buttonFrozen = false;
+
+    // Place button at center on load
+    function centerButton() {
+      const bw = btn.offsetWidth;
+      const bh = btn.offsetHeight;
+      btn.style.left = (window.innerWidth  / 2 - bw / 2) + 'px';
+      btn.style.top  = (window.innerHeight / 2 - bh / 2) + 'px';
+    }
+    centerButton();
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function fleeFrom(mx, my) {
+      const bRect = btn.getBoundingClientRect();
+      const bCx = bRect.left + bRect.width  / 2;
+      const bCy = bRect.top  + bRect.height / 2;
+
+      // Vector away from mouse
+      let dx = bCx - mx;
+      let dy = bCy - my;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      dx = (dx / len) * FLEE_DIST;
+      dy = (dy / len) * FLEE_DIST;
+
+      // Add a random perpendicular kick so it doesn't just go straight back
+      const perp = (Math.random() - 0.5) * FLEE_DIST * 0.8;
+      dx += -dy / len * perp;
+      dy +=  dx / len * perp;
+
+      let newLeft = bCx + dx - bRect.width  / 2;
+      let newTop  = bCy + dy - bRect.height / 2;
+
+      // Keep within viewport
+      newLeft = clamp(newLeft, FLEE_MARGIN, window.innerWidth  - bRect.width  - FLEE_MARGIN);
+      newTop  = clamp(newTop,  FLEE_MARGIN, window.innerHeight - bRect.height - FLEE_MARGIN);
+
+      btn.style.left = newLeft + 'px';
+      btn.style.top  = newTop  + 'px';
+    }
+
+    // Track mouse proximity for flee-on-hover
+    let lastFleeTime = 0;
+    const FLEE_COOLDOWN = 120; // ms between flees
+
+    document.addEventListener('mousemove', (e) => {
+      if (buttonFrozen) return;
+
+      const bRect = btn.getBoundingClientRect();
+      const bCx = bRect.left + bRect.width  / 2;
+      const bCy = bRect.top  + bRect.height / 2;
+      const dx  = e.clientX - bCx;
+      const dy  = e.clientY - bCy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Start fleeing when cursor gets within 80px of the button centre
+      const triggerRadius = Math.max(bRect.width, bRect.height) / 2 + 80;
+
+      if (dist < triggerRadius) {
+        const now = Date.now();
+        if (now - lastFleeTime > FLEE_COOLDOWN) {
+          lastFleeTime = now;
+          avoidCount++;
+          fleeFrom(e.clientX, e.clientY);
+
+          if (avoidCount >= MAX_AVOIDS) {
+            buttonFrozen = true;
+            // Park the button at center one last time
+            centerButton();
+            setTimeout(() => {
+              fineText.classList.add('visible');
+            }, 300);
+          }
+        }
+      }
+    });
+
+    // If user somehow clicks the frozen button directly
+    btn.addEventListener('click', () => {
+      if (buttonFrozen) goToPage2();
+    });
+
+    continueLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      goToPage2();
+    });
+
+    function goToPage2() {
+      page1.classList.add('hidden');
+      btn.style.display     = 'none';
+      fineText.style.display = 'none';
+      page2.classList.remove('hidden');
+
+      // Start audio (requires prior user interaction — we have it via clicks)
+      const audio = document.getElementById('bgAudio');
+      audio.volume = 0;
+      audio.play().catch(() => {/* autoplay blocked — volume key will still work */});
+    }
+
+
+    /* ══════════════════════════════════════════════
+       PAGE 2 — Spacebar volume control
+    ══════════════════════════════════════════════ */
+    const sliderFill  = document.getElementById('sliderFill');
+    const sliderThumb = document.getElementById('sliderThumb');
+    const volumePct   = document.getElementById('volumePct');
+    const sliderTrack = document.getElementById('sliderTrack');
+    const bgAudio     = document.getElementById('bgAudio');
+
+    const TRACK_HEIGHT   = 260;  // must match CSS height
+    const THUMB_HEIGHT   = 52;
+    const USABLE_HEIGHT  = TRACK_HEIGHT - THUMB_HEIGHT;
+    const VOLUME_STEP    = 0.035; // per keydown event
+    const DECAY_DURATION = 2000; // ms to slide back to 0
+    const DECAY_INTERVAL = 20;   // ms per decay tick
+
+    let volume     = 0;          // 0–1
+    let decayTimer = null;
+    let spaceHeld  = false;
+
+    function updateUI() {
+      const pct    = volume * 100;
+      const fillH  = volume * TRACK_HEIGHT;
+      const thumbB = volume * USABLE_HEIGHT;
+
+      sliderFill.style.height  = fillH  + 'px';
+      sliderThumb.style.bottom = thumbB + 'px';
+      volumePct.textContent    = Math.round(pct) + '%';
+      bgAudio.volume           = volume;
+    }
+
+    function startDecay() {
+      if (decayTimer) return;
+      decayTimer = setInterval(() => {
+        const step = (DECAY_INTERVAL / DECAY_DURATION);
+        volume = Math.max(0, volume - step);
+        updateUI();
+        if (volume <= 0) {
+          clearInterval(decayTimer);
+          decayTimer = null;
+        }
+      }, DECAY_INTERVAL);
+    }
+
+    function stopDecay() {
+      if (decayTimer) {
+        clearInterval(decayTimer);
+        decayTimer = null;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      e.preventDefault(); // prevent page scroll
+
+      stopDecay();
+      spaceHeld = true;
+      volume = Math.min(1, volume + VOLUME_STEP);
+      updateUI();
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      spaceHeld = false;
+      startDecay();
+    });
+
+    // Init UI
+    updateUI();
+  </script>
+</body>
+</html>
